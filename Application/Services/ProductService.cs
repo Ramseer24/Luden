@@ -21,7 +21,7 @@ namespace Application.Services
         public async Task<ProductDto> GetProductDtoByIdAsync(ulong id)
         {
             var product = await _productRepository.GetByIdAsync(id);
-            if (product == null)
+            if (product == null || product.IsArchived)
             {
                 throw new KeyNotFoundException($"Product with ID {id} not found");
             }
@@ -33,7 +33,7 @@ namespace Application.Services
         {
             var products = await _productRepository.GetAllAsync();
             var dtos = new List<ProductDto>();
-            foreach (var product in products)
+            foreach (var product in products.Where(product => !product.IsArchived))
             {
                 dtos.Add(await MapToDto(product));
             }
@@ -120,7 +120,11 @@ namespace Application.Services
             if (dto.Developer != null) product.Developer = dto.Developer;
             if (dto.Publisher != null) product.Publisher = dto.Publisher;
             if (dto.ReleaseDate.HasValue) product.ReleaseDate = dto.ReleaseDate;
-            if (dto.Category != null) product.Category = dto.Category;
+            if (dto.Category != null)
+            {
+                product.Category = dto.Category;
+                product.Genres = null;
+            }
 
             product.UpdatedAt = DateTime.UtcNow;
 
@@ -157,7 +161,8 @@ namespace Application.Services
 
         private async Task<ProductDto> MapToDto(Product product)
         {
-            var files = product.Files?.Select(f => new ProductFileDto
+            var productFiles = await _fileService.GetFilesByProductIdAsync(product.Id);
+            var files = productFiles.Select(f => new ProductFileDto
             {
                 Id = f.Id,
                 Path = f.Path,
@@ -168,7 +173,7 @@ namespace Application.Services
                 UserId = f.UserId,
                 ProductId = f.ProductId,
                 Url = _fileService.GetFileUrl(f.Path)
-            }).ToList() ?? new List<ProductFileDto>();
+            }).ToList();
 
             string? coverUrl = null;
             if (product.CoverFileId.HasValue)
@@ -196,6 +201,8 @@ namespace Application.Services
                 RegionId = (int?)product.RegionId,
                 DiscountPercentage = product.DiscountPercentage,
                 SalesCount = product.SalesCount,
+                Genres = product.Genres,
+                Currency = product.Currency,
                 Region = product.Region,
                 CreatedAt = product.CreatedAt,
                 UpdatedAt = product.UpdatedAt,
@@ -205,7 +212,7 @@ namespace Application.Services
                 Category = product.Category,
                 CoverUrl = coverUrl,
                 Files = files,
-                Licenses = product.Licenses ?? new List<License>()
+                Licenses = new List<License>()
             };
         }
     }

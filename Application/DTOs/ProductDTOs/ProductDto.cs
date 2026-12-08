@@ -6,6 +6,7 @@ namespace Application.DTOs.ProductDTOs
     public class ProductDto
     {
         public ulong Id { get; set; }
+        public Guid StoreGameId => StoreId.From(Id, StoreId.Game);
         public string Name { get; set; }
         public string Description { get; set; }
         public decimal Price { get; set; }
@@ -21,6 +22,9 @@ namespace Application.DTOs.ProductDTOs
         public string Publisher { get; set; }
         public DateTime? ReleaseDate { get; set; }
         public string Category { get; set; }
+        public string[]? Genres { get; set; }
+        public string Currency { get; set; } = "UAH";
+        public int CurrencyDigits => StoreMoney.FractionDigits(Currency);
 
         public string? CoverUrl { get; set; }
         public List<ProductFileDto> Files { get; set; }

@@ -9,19 +9,23 @@ namespace Application.Services
 {
     public class AuthorizationService(IUserRepository userRepository, IPasswordHasher passwordHasher, IGoogleTokenValidator googleTokenValidator) : IAuthorizationService
     {
+        private static readonly SemaphoreSlim RegistrationLock = new(1, 1);
+
         public async Task<RegisterStatus> RegisterAsync(UserRegisterDTO registerData)
         {
-            if (!string.IsNullOrEmpty(registerData.googleJwtToken))
+            await RegistrationLock.WaitAsync();
+            try
             {
-                return await RegisterUserWithGoogleAsync(registerData.googleJwtToken);
+                if (!string.IsNullOrEmpty(registerData.googleJwtToken))
+                    return await RegisterUserWithGoogleAsync(registerData.googleJwtToken);
+                if (!string.IsNullOrEmpty(registerData.Password))
+                    return await RegisterUserWithPasswordAsync(registerData.Name, registerData.Email, registerData.Password);
+                return RegisterStatus.UnknownOathProvider;
             }
-
-            if (!string.IsNullOrEmpty(registerData.Password))
+            finally
             {
-                return await RegisterUserWithPasswordAsync(registerData.Name, registerData.Email, registerData.Password);
+                RegistrationLock.Release();
             }
-
-            return RegisterStatus.UnknownOathProvider;
         }
 
         public async Task<LoginStatus> LoginUserAsync(UserLoginDTO loginData)
@@ -72,7 +76,8 @@ namespace Application.Services
             try
             {
                 var payload = await googleTokenValidator.ValidateAsync(googleJwtToken);
-                if (await userRepository.GetByGoogleIdAsync(payload.Subject) != null)
+                if (await userRepository.GetByGoogleIdAsync(payload.Subject) != null
+                    || await userRepository.ExistsByEmailAsync(payload.Email))
                 {
                     return RegisterStatus.EmailBusy;
                 }

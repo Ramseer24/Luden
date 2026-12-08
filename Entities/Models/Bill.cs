@@ -10,6 +10,8 @@ namespace Entities.Models
         public string Currency { get; set; }
         public decimal TotalAmount { get; set; }
         public BillStatus Status { get; set; }
+        public int AttemptCount { get; set; }
+        public bool UsesOrderPayment { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
 

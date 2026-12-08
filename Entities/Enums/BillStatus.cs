@@ -13,6 +13,7 @@ namespace Entities.Enums
         Cancelled,     
         Refunded,       
         Processing,   
-        Completed,    
+        Completed,
+        Declined,
     }
 }

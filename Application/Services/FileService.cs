@@ -24,6 +24,7 @@ namespace Application.Services
         {
             // If isUser is true, entityId is userId. If false, it's productId.
             
+            ImageFile? existingAvatar = null;
             if (isUser)
             {
                  // Handle User Avatar logic
@@ -31,13 +32,8 @@ namespace Application.Services
                  if (user == null)
                      throw new InvalidOperationException($"User with ID {entityId} not found");
 
-                 // Remove old avatar
-                 var existingAvatar = await _fileRepository.GetUserAvatarAsync(entityId);
-                 if (existingAvatar != null)
-                 {
-                     await _fileStorageService.DeleteFile(existingAvatar.Path);
-                     await _fileRepository.RemoveByIdAsync(existingAvatar.Id);
-                 }
+                 // Keep the old avatar until the replacement has been saved.
+                 existingAvatar = await _fileRepository.GetUserAvatarAsync(entityId);
             }
 
             var blobIdOrPath = await _fileStorageService.SaveImageFileAsync(fileStream, fileName, "image");
@@ -62,6 +58,11 @@ namespace Application.Services
                      user.AvatarFileId = imageFile.Id;
                      user.UpdatedAt = DateTime.UtcNow;
                      await _userRepository.UpdateAsync(user);
+                     if (existingAvatar != null)
+                     {
+                         await _fileStorageService.DeleteFile(existingAvatar.Path);
+                         await _fileRepository.RemoveByIdAsync(existingAvatar.Id);
+                     }
                  }
             }
 

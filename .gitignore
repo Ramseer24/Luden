@@ -56,3 +56,5 @@ Thumbs.db
 **/github-app-private-key.pem
 **/FileStorage/*.pem
 Infrastructure/FileStorage/*.pem
+# Local runtime and QA credentials
+.local/

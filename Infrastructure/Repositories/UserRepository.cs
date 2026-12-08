@@ -20,7 +20,7 @@ namespace Infrastructure.Repositories
                 return false;
 
             // Проверяем, есть ли совпадение по Email
-            return allUsers.Any(u => u != null && u.Email == email);
+            return allUsers.Any(u => u != null && string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase));
         }
 
 
@@ -28,7 +28,7 @@ namespace Infrastructure.Repositories
         public async Task<User?> GetByEmailAsync(string email)
         {
             var allUsers = await GetAllAsync();
-            return allUsers.FirstOrDefault(u => u.Email == email);
+            return allUsers.FirstOrDefault(u => string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase));
         }
 
         // Получить пользователя по Google ID
@@ -42,7 +42,7 @@ namespace Infrastructure.Repositories
         public async Task<bool> IsPasswordValidByEmailAsync(string email, string passwordHash)
         {
             var allUsers = await GetAllAsync();
-            var user = allUsers.FirstOrDefault(u => u.Email == email);
+            var user = allUsers.FirstOrDefault(u => string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase));
             if (user == null || string.IsNullOrEmpty(user.PasswordHash))
                 return false;
             return user.PasswordHash == passwordHash;
@@ -116,6 +116,7 @@ namespace Infrastructure.Repositories
 
             // Получаем ID оплаченных счетов
             var paidBillIds = paidBills.Select(b => b.Id).ToHashSet();
+            var ownedBillItemIds = allBillItems.Where(bi => paidBillIds.Contains(bi.BillId)).Select(bi => bi.Id).ToHashSet();
 
             // Фильтруем BillItems только для оплаченных счетов
             var productIds = allBillItems
@@ -156,7 +157,7 @@ namespace Infrastructure.Repositories
                     product.Region = allRegions.FirstOrDefault(r => r.Id == product.RegionId);
                 }
 
-                product.Licenses = allLicenses.Where(l => l.ProductId == product.Id).ToList();
+                product.Licenses = allLicenses.Where(l => l.ProductId == product.Id && ownedBillItemIds.Contains(l.BillItemId)).ToList();
             }
 
             return userProducts;

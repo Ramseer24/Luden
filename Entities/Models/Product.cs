@@ -21,6 +21,9 @@ namespace Entities.Models
         public string Publisher { get; set; } = string.Empty;
         public DateTime? ReleaseDate { get; set; }
         public string Category { get; set; } = string.Empty;
+        public string Currency { get; set; } = "UAH";
+        public string[]? Genres { get; set; }
+        public bool IsArchived { get; set; }
 
         // Навигационные свойства (игнорируются при сериализации для избежания циклических ссылок)
         [JsonIgnore]
